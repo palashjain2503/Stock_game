@@ -1,0 +1,5 @@
+:root { font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #e8eef5; background: #07131d; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: #07131d; }
+button, input { font: inherit; }
+button { cursor: pointer; }
