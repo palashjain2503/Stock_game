@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
 
 const SESSION_KEY = 'marketfloor.multiplayer.session'
-const configuredBackendUrl = import.meta.env.VITE_BACKEND_URL || (import.meta.env.DEV ? 'http://127.0.0.1:3001' : '')
+const configuredBackendUrl = import.meta.env.VITE_BACKEND_URL ||
+  (import.meta.env.DEV ? 'http://127.0.0.1:3001' : window.location.origin)
 let backendUrl = configuredBackendUrl
 if (import.meta.env.PROD && configuredBackendUrl) {
   try { if (new URL(configuredBackendUrl).protocol !== 'https:') backendUrl = '' } catch { backendUrl = '' }
