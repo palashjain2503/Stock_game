@@ -4,7 +4,7 @@ export const ROUND_START_CASH = 800000
 export const MAX_ROUNDS = 10
 export const ACTIONS_PER_PLAYER = 3
 export const HUMAN_MINIMUM = 2
-export const HUMAN_CAPACITY = 3
+export const HUMAN_CAPACITY = 6
 
 export const STOCKS = [
   { id: 'tata', name: 'Tata', opening: 35, cards: 12, maxMove: 15, color: '#f3a55d' },
@@ -41,9 +41,11 @@ export function shuffleDeck(cards) {
   return deck
 }
 
-export function dealHands(round) {
+export function dealHands(round, playerCount = 3) {
   const deck = shuffleDeck(generateMovementDeck()).map((card) => ({ ...card, id: `${round}-${randomUUID()}` }))
-  return { hands: [deck.slice(0, 10), deck.slice(10, 20), deck.slice(20, 30)], resolutionDeckCount: deck.length - 30 }
+  const hands = Array.from({ length: playerCount }, (_, index) => deck.slice(index * 10, (index + 1) * 10))
+  const dealtCount = Math.min(deck.length, playerCount * 10)
+  return { hands, resolutionDeckCount: deck.length - dealtCount }
 }
 
 export function clockwisePlayerOrder(round, players) {
@@ -72,28 +74,22 @@ export function aggregateMovements(hands, removedIds = new Set()) {
 }
 
 function seatPlayer(player) {
-  return { ...player, holdings: { ...player.holdings }, connected: Boolean(player.connected), submitted: false }
+  return { ...player, holdings: { ...player.holdings }, connected: Boolean(player.connected), left: false, submitted: true }
 }
 
 export function createGame(humans) {
-  const players = humans.map(seatPlayer)
-  const botHoldings = [
-    { tata: 1000, infosys: 2000, nifty: 1000 },
-    { ongc: 2000, sbi: 1000, ril: 1000 },
-    { adani: 1000, infosys: 1000, nifty: 1000 },
-  ]
-  while (players.length < 3) {
-    const index = players.length - humans.length
-    players.push({ id: `bot-${randomUUID()}`, name: `Market Bot ${index + 1}`, role: 'Bot', avatar: `B${index + 1}`, tone: ['coral', 'violet'][index % 2], cash: ROUND_START_CASH, holdings: botHoldings[index] || {}, connected: true, isBot: true, submitted: true })
+  if (!Array.isArray(humans) || humans.length < HUMAN_MINIMUM || humans.length > HUMAN_CAPACITY) {
+    throw new Error(`A game requires between ${HUMAN_MINIMUM} and ${HUMAN_CAPACITY} human players.`)
   }
-  const dealt = dealHands(1)
+  const players = humans.map(seatPlayer)
+  const dealt = dealHands(1, players.length)
   const order = clockwisePlayerOrder(1, players)
   const game = {
     status: 'playing', phase: 'playing', round: 1, turnsTaken: 0,
     players, companies: STOCKS.map((stock) => ({ ...stock, price: stock.opening, previous: stock.opening, supply: 200000 })),
     hands: dealt.hands, resolutionDeckCount: dealt.resolutionDeckCount,
     turnOrder: order, currentPlayerId: order[0], governance: {},
-    chairmanReachedAt: {}, tradeSequence: 0, history: [], resolution: null,
+    chairmanReachedAt: {}, tradeSequence: 0, history: [], resolution: null, resolutionReadyAt: null,
     choiceQueue: [], choiceIndex: 0, selectedDirectorRemovals: [], selectedChairmanRemovals: [],
     createdAt: Date.now(), updatedAt: Date.now(), finishedAt: null,
   }
@@ -102,7 +98,7 @@ export function createGame(humans) {
 }
 
 function visiblePlayer(player) {
-  return { id: player.id, name: player.name, role: player.role, avatar: player.avatar, tone: player.tone, cash: player.cash, holdings: { ...player.holdings }, connected: player.connected, isBot: Boolean(player.isBot), submitted: Boolean(player.submitted) }
+  return { id: player.id, name: player.name, role: player.role, avatar: player.avatar, tone: player.tone, cash: player.cash, holdings: { ...player.holdings }, connected: player.connected, left: Boolean(player.left), submitted: Boolean(player.submitted) }
 }
 
 export function publicGameView(game, viewerId) {
@@ -114,6 +110,7 @@ export function publicGameView(game, viewerId) {
     round: game.round,
     turnsTaken: game.turnsTaken,
     turnsPerPlayer: ACTIONS_PER_PLAYER,
+    totalTurns: ACTIONS_PER_PLAYER * game.players.length,
     currentPlayerId: game.currentPlayerId,
     turnOrder: [...game.turnOrder],
     players: game.players.map(visiblePlayer),
@@ -122,9 +119,10 @@ export function publicGameView(game, viewerId) {
     resolutionDeckCount: game.resolutionDeckCount,
     history: game.history.slice(0, 30),
     resolution: game.resolution ? structuredClone(game.resolution) : null,
+    resolutionReadyAt: game.resolutionReadyAt,
     handsRevealed: reveal ? game.hands.map((hand, index) => hand.map((card) => ({ ...card, ownerId: game.players[index].id, ownerName: game.players[index].name }))) : null,
-    submittedCount: game.players.filter((player) => !player.isBot && player.submitted).length,
-    humanCount: game.players.filter((player) => !player.isBot).length,
+    submittedCount: game.players.filter((player) => player.submitted).length,
+    humanCount: game.players.length,
     myPlayerId: viewerId,
     myCards: viewerIndex >= 0 ? game.hands[viewerIndex].map((card) => ({ ...card })) : [],
     resolutionChoices: game.choiceQueue[game.choiceIndex]?.playerId === viewerId ? structuredClone(game.choiceQueue[game.choiceIndex].options) : null,
@@ -134,7 +132,7 @@ export function publicGameView(game, viewerId) {
 }
 
 export function makePlayer({ id = randomUUID(), name, socketId, tokenHash, tone = 'you', avatar = 'P' }) {
-  return { id, name, role: 'Human player', socketId, tokenHash, tone, avatar, cash: ROUND_START_CASH, holdings: {}, connected: true, isBot: false, submitted: false }
+  return { id, name, role: 'Human player', socketId, tokenHash, tone, avatar, cash: ROUND_START_CASH, holdings: {}, connected: true, left: false, submitted: false }
 }
 
 export function getCurrentPlayer(game) {
@@ -142,7 +140,7 @@ export function getCurrentPlayer(game) {
 }
 
 export function getPlayer(game, playerId) {
-  return game.players.find((player) => player.id === playerId && !player.isBot)
+  return game.players.find((player) => player.id === playerId)
 }
 
 export function playerPortfolioValue(game, player) {
