@@ -236,8 +236,11 @@ test('director choice exposes every matching private card and removes only the s
   await host.request('startGame')
   const room = service.getRoom(created.room.code)
   room.game.governance.tata = { chairmanId: null, directorId: created.playerId }
-  room.game.hands[0][0] = { id: 'tata-director-1', stockId: 'tata', company: 'Tata', movement: 15 }
-  room.game.hands[0][1] = { id: 'tata-director-2', stockId: 'tata', company: 'Tata', movement: -5 }
+  const nonTataCards = room.game.hands[0].filter((card) => card.stockId !== 'tata').slice(0, 8)
+  room.game.hands[0] = [...nonTataCards,
+    { id: 'tata-director-1', stockId: 'tata', company: 'Tata', movement: 15 },
+    { id: 'tata-director-2', stockId: 'tata', company: 'Tata', movement: -5 },
+  ]
 
   for (let turn = 0; turn < 3; turn += 1) {
     await host.request('passTurn')
@@ -245,7 +248,7 @@ test('director choice exposes every matching private card and removes only the s
   }
 
   assert.equal(room.game.phase, 'directorChoice')
-  const pending = host.emitted.filter((event) => event.name === 'roundUpdated').at(-1).payload.game
+  const pending = host.emitted.filter((event) => event.name === 'roomUpdated').at(-1).payload.game
   const tataChoice = pending.resolutionChoices.find((option) => option.stockId === 'tata')
   assert.deepEqual(tataChoice.cards.map((card) => card.id), ['tata-director-1', 'tata-director-2'])
   const result = await host.request('chooseDirectorRemovals', { selections: { tata: 'tata-director-2' } })
@@ -253,5 +256,36 @@ test('director choice exposes every matching private card and removes only the s
   assert.ok(room.game.resolution.removedCardIds.includes('tata-director-2'))
   assert.ok(!room.game.resolution.removedCardIds.includes('tata-director-1'))
   assert.equal(room.status, 'resolution')
+  service.close()
+})
+
+test('director queue advances to the next entitled player and finishes resolution after all choices', async () => {
+  const { service, socket } = setup()
+  const host = socket('host')
+  const guest = socket('guest')
+  const created = await host.request('createRoom', { displayName: 'Ada' })
+  const joined = await guest.request('joinRoom', { displayName: 'Lin' , roomCode: created.room.code })
+  await host.request('startGame')
+  const room = service.getRoom(created.room.code)
+  room.game.governance.tata = { chairmanId: null, directorId: created.playerId }
+  room.game.governance.ongc = { chairmanId: null, directorId: joined.playerId }
+  room.game.hands[0][0] = { id: 'ada-tata-1', stockId: 'tata', company: 'Tata', movement: 15 }
+  room.game.hands[1][0] = { id: 'lin-ongc-1', stockId: 'ongc', company: 'ONGC', movement: -10 }
+  for (let turn = 0; turn < 3; turn += 1) {
+    await host.request('passTurn')
+    await guest.request('passTurn')
+  }
+
+  const hostChoices = host.emitted.filter((event) => event.name === 'roomUpdated').at(-1).payload.game.resolutionChoices
+  assert.ok(hostChoices.some((option) => option.stockId === 'tata'))
+  const firstChoice = await host.request('chooseDirectorRemovals', { selections: { tata: 'ada-tata-1' } })
+  assert.equal(firstChoice.ok, true)
+  assert.equal(room.game.phase, 'directorChoice')
+  const guestChoices = guest.emitted.filter((event) => event.name === 'roundUpdated').at(-1).payload.game.resolutionChoices
+  assert.ok(guestChoices.some((option) => option.stockId === 'ongc'))
+  const secondChoice = await guest.request('chooseDirectorRemovals', { selections: { ongc: null } })
+  assert.equal(secondChoice.ok, true)
+  assert.equal(room.status, 'resolution')
+  assert.deepEqual(room.game.resolution.removedCardIds, ['ada-tata-1'])
   service.close()
 })
