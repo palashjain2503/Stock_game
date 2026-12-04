@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Stock Game</string>
+    <string name="title_activity_main">Stock Game</string>
+    <string name="package_name">com.stockgame.app</string>
+    <string name="custom_url_scheme">com.stockgame.app</string>
+</resources>

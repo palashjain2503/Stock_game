@@ -8,6 +8,8 @@ let backendUrl = configuredBackendUrl
 if (import.meta.env.PROD && configuredBackendUrl) {
   try { if (new URL(configuredBackendUrl).protocol !== 'https:') backendUrl = '' } catch { backendUrl = '' }
 }
+console.log("BACKEND URL:", backendUrl);
+console.log("APP ORIGIN:", window.location.origin);
 
 function readSession() {
   try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null') } catch { return null }
