@@ -453,3 +453,62 @@
   .game-shell .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .game-shell .company-card { align-content: start; }
 }
+
+/* Laptop board refinements: compact the market when panels are hidden and keep activity beside trade. */
+@media (min-width: 1101px) {
+  .game-shell .board-layout { row-gap: 12px; }
+  .game-shell .history-panel { grid-column: 1; grid-row: 2; align-self: start; }
+  .game-shell.right-rail-collapsed .history-panel { display: block; grid-column: 1; grid-row: 2; }
+  .game-shell.right-rail-collapsed .portfolio-panel,
+  .game-shell.right-rail-collapsed .standings-panel { display: none; }
+  .game-shell.right-rail-collapsed .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .game-shell.right-rail-collapsed .company-card { align-content: start; }
+}
+
+/* Continue the market beneath the player panels using the full board width. */
+@media (min-width: 801px) {
+  .game-shell .market-grid-lower { grid-column: 1 / -1; grid-row: 4; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-self: start; }
+}
+@media (min-width: 1600px) {
+  .game-shell .market-grid-lower { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .game-shell.mobile-tab-trade .market-grid-lower,
+  .game-shell.mobile-tab-positions .market-grid-lower,
+  .game-shell.mobile-tab-standings .market-grid-lower { display: none; }
+}
+
+/* Match the lower market cards to the upper card width. */
+@media (min-width: 1101px) {
+  .game-shell .market-grid-lower { width: calc(200% - 1456px); max-width: 100%; margin-inline: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game-shell.right-rail-collapsed .market-column .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .game-shell.right-rail-collapsed .market-grid-lower { width: calc(200% - 640px); max-width: 100%; }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .game-shell .market-grid-lower { width: calc(200% - 1280px); max-width: 100%; margin-inline: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Hide-panels only: make the lower grid exactly the same width and two-column layout as the upper market grid. */
+@media (min-width: 1101px) {
+  .game-shell.right-rail-collapsed .market-grid-lower { width: calc(100% - 320px); max-width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .game-shell.right-rail-collapsed .market-column .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .game-shell.right-rail-collapsed .market-grid-lower { width: calc(100% - 300px); max-width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* In Hide panels mode, show one complete two-column market grid in the market section. */
+.market-grid-collapsed { display: none; }
+@media (min-width: 801px) {
+  .game-shell.right-rail-collapsed .market-column > .market-grid:not(.market-grid-collapsed),
+  .game-shell.right-rail-collapsed .market-grid-lower { display: none; }
+  .game-shell.right-rail-collapsed .market-column > .market-grid-collapsed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; min-width: 0; padding: 8px; overflow: visible; }
+}
+@media (max-width: 600px) {
+  .game-shell .market-grid-collapsed { display: none; }
+}
+
+/* Keep the full-grid duplicate hidden unless Hide panels is active. */
+@media (min-width: 801px) {
+  .game-shell:not(.right-rail-collapsed) .market-column > .market-grid-collapsed { display: none; }
+}
