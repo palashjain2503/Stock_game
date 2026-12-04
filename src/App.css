@@ -277,3 +277,64 @@
     border-right-color: var(--border);
   }
 }
+
+/* Phone layout: separate game sections and compact, readable market rows. */
+.mobile-game-tabs { display: none; }
+@media (max-width: 600px) {
+  .game-shell { padding: 0 12px calc(24px + env(safe-area-inset-bottom)); font-size: 14px; }
+  .mobile-game-tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 10px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: #091923; }
+  .mobile-game-tabs button { min-width: 0; min-height: 38px; padding: 6px 2px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: 600 11px 'DM Sans', sans-serif; }
+  .mobile-game-tabs button.active { color: #07131d; background: var(--green); }
+  .board-layout, .right-rail-collapsed .board-layout { display: block; padding-top: 12px; }
+  .game-shell .market-column, .game-shell .side-column { display: block; margin: 0; }
+  .game-shell .trade-panel, .game-shell .portfolio-panel, .game-shell .standings-panel, .game-shell .history-panel { display: none; }
+  .game-shell.mobile-tab-market .side-column { display: none; }
+  .game-shell.mobile-tab-market .market-column { display: flex; }
+  .game-shell.mobile-tab-trade .market-column,
+  .game-shell.mobile-tab-positions .market-column,
+  .game-shell.mobile-tab-standings .market-column { display: none; }
+  .game-shell.mobile-tab-trade .trade-panel,
+  .game-shell.mobile-tab-trade .history-panel,
+  .game-shell.mobile-tab-positions .portfolio-panel,
+  .game-shell.mobile-tab-standings .standings-panel { display: block; }
+  .game-shell.mobile-tab-positions .side-column,
+  .game-shell.mobile-tab-standings .side-column,
+  .game-shell.mobile-tab-trade .side-column { display: flex; flex-direction: column; gap: 12px; }
+  .game-shell.mobile-tab-market .my-cards-panel { padding: 12px; margin-bottom: 12px; }
+  .game-shell .section-heading { align-items: center; margin: 4px 0 10px; }
+  .game-shell .section-heading h2, .game-shell .panel-heading h2 { font-size: 17px; }
+  .game-shell .deck-counter { font-size: 8px; }
+  .game-shell .cards-explainer { margin: 9px 0 11px; font-size: 12px; }
+  .game-shell .my-cards-grid { gap: 6px; }
+  .game-shell .movement-card { min-height: 72px; padding: 8px; }
+  .game-shell .movement-card strong { font-size: 18px; }
+  .game-shell .auto-commit-note { font-size: 10px; }
+  .game-shell .market-grid { overflow: hidden; border-radius: 5px; }
+  .game-shell .company-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'identity price' 'metrics metrics' 'actions actions'; gap: 7px 10px; min-height: 0; padding: 10px 11px; border-bottom: 1px solid var(--line); }
+  .game-shell .company-card .card-top { grid-area: identity; min-width: 0; }
+  .game-shell .company-identity { gap: 8px; min-width: 0; }
+  .game-shell .company-logo { width: 30px; height: 30px; }
+  .game-shell .company-identity h3 { font-size: 13px; }
+  .game-shell .company-identity div > span { font-size: 10px; }
+  .game-shell .stock-range { display: none; }
+  .game-shell .company-card .price-line { grid-area: price; gap: 6px; justify-content: flex-end; margin: 0; text-align: right; }
+  .game-shell .company-card .price { font-size: 18px; line-height: 1.15; }
+  .game-shell .company-card .change { margin-top: 2px; font-size: 10px; }
+  .game-shell .price-mark { display: none; }
+  .game-shell .company-card .metrics { grid-area: metrics; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 7px 0 0; border-top: 1px solid var(--line); }
+  .game-shell .company-card .metrics span { font-size: 8px; letter-spacing: 0; }
+  .game-shell .company-card .metrics b { margin-top: 3px; font-size: 10px; }
+  .game-shell .company-card .card-actions { grid-area: actions; gap: 6px; margin: 0; }
+  .game-shell .company-card .card-actions button { min-height: 32px; padding: 5px; font-size: 12px; }
+  .game-shell .company-card:hover, .game-shell .company-card.selected { box-shadow: inset 3px 0 0 var(--green); }
+  .game-shell .panel { padding: 13px; }
+  .game-shell .position-toggle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game-shell .position-toggle button { min-height: 34px; font-size: 11px; }
+  .game-shell .positions-head { font-size: 9px; }
+  .game-shell .position-row { min-height: 42px; font-size: 11px; }
+  .game-shell .position-row .mini-logo { width: 22px; height: 22px; }
+  .game-shell .standing { gap: 8px; padding: 12px 0; }
+  .game-shell .standing strong, .game-shell .standing-value b { font-size: 12px; }
+  .game-shell .standing small { font-size: 10px; }
+  .game-shell .trade-panel .trade-stock-select { height: 42px; font-size: 12px; }
+}
