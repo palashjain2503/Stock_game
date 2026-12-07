@@ -364,7 +364,17 @@ export function createRoomService(io, { generateCode = () => String(randomInt(10
     game.phase = 'chairmanChoice'
     const removed = new Set(game.selectedDirectorRemovals)
     const chairmanQueue = game.players.flatMap((player) => {
-      const options = STOCKS.flatMap((stock) => game.governance[stock.id].chairmanId === player.id ? [{ stockId: stock.id, stockName: stock.name, cards: game.hands.flat().filter((card) => card.stockId === stock.id && !removed.has(card.id)).map((card) => ({ ...card, ownerId: game.players.findIndex((hand) => hand.some((entry) => entry.id === card.id)) >= 0 ? game.players.find((entry, index) => game.hands[index].some((held) => held.id === card.id))?.id : null, ownerName: game.players.find((entry, index) => game.hands[index].some((held) => held.id === card.id))?.name })) }] : []).filter((entry) => entry.cards.length)
+      const options = STOCKS.flatMap((stock) => {
+        if (game.governance[stock.id].chairmanId !== player.id) return []
+        const cards = game.hands.flat()
+          .filter((card) => card.stockId === stock.id && !removed.has(card.id))
+          .map((card) => {
+            const ownerIndex = game.hands.findIndex((hand) => hand.some((heldCard) => heldCard.id === card.id))
+            const owner = ownerIndex >= 0 ? game.players[ownerIndex] : null
+            return { ...card, ownerId: owner?.id || null, ownerName: owner?.name || null }
+          })
+        return cards.length ? [{ stockId: stock.id, stockName: stock.name, cards }] : []
+      })
       return options.length ? [{ playerId: player.id, role: 'Chairman', options }] : []
     })
     game.choiceQueue = chairmanQueue
@@ -375,7 +385,6 @@ export function createRoomService(io, { generateCode = () => String(randomInt(10
     }
     finalizeResolution(room)
   }
-
   function chooseResolutionCards(room, player, selections, phase) {
     const game = room.game
     if (!game || game.phase !== phase) throw error('NO_PENDING_CHOICE', 'There is no card-removal choice pending.')

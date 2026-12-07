@@ -89,19 +89,41 @@ function GovernanceChoice({ game, request }) {
   return <div className="overlay governance-overlay" role="dialog" aria-modal="true"><section className="resolution-modal director-dialog"><div className="resolution-kicker"><span className="pulse"></span> {role.toUpperCase()} PRIVILEGE</div><h2>{role === 'Director' ? 'Choose a card to remove' : 'Choose revealed cards'}</h2><p>{role === 'Director' ? 'All your cards for each company you direct are shown below. Remove at most one per company, or keep all of them.' : 'Choose one revealed card for each company you chair, from any player’s hand, or keep all.'}</p>{options.map((option) => <section className="director-choice" key={option.stockId}><div className="director-choice-heading"><strong>{option.stockName}</strong><button className={!selections[option.stockId] ? 'keep-card selected' : 'keep-card'} type="button" disabled={submitting} onClick={() => { setSubmitError(''); setSelections((current) => ({ ...current, [option.stockId]: null })) }}>Keep all</button></div><div className="director-card-options">{option.cards.map((card) => <button type="button" className={`director-card-option ${selections[option.stockId] === card.id ? 'selected' : ''}`} key={card.id} disabled={submitting} onClick={() => { setSubmitError(''); setSelections((current) => ({ ...current, [option.stockId]: card.id })) }}><span>{role === 'Chairman' && card.ownerName ? card.ownerName : card.company}</span><strong>{card.movement > 0 ? '+' : ''}{rupees(card.movement)}</strong><small>{selections[option.stockId] === card.id ? 'WILL REMOVE' : 'REMOVE THIS CARD'}</small></button>)}</div></section>)}{submitError && <p className="form-error governance-error" role="alert">{submitError}</p>}<button className="next-round" type="button" disabled={submitting} onClick={submit}>{submitting ? 'Applying…' : Object.values(selections).filter(Boolean).length ? 'Apply removals' : 'Keep all · continue'} <span aria-hidden="true">→</span></button></section></div>
 }
 
-function RoundModal({ game, request }) {
+function RoundModal({ game, request, standings, leaveRoom }) {
   const [secondsLeft, setSecondsLeft] = useState(15)
   const changes = game.resolution?.changes || []
   const players = game.players
+  const winner = players.find((entry) => entry.id === game.winnerId)
   useEffect(() => {
-    if (!game.resolutionReadyAt) return undefined
+    if (!game.resolutionReadyAt || game.phase === 'finished') return undefined
     const timer = setInterval(() => setSecondsLeft(Math.max(0, Math.ceil((game.resolutionReadyAt - Date.now()) / 1000))), 250)
     return () => clearInterval(timer)
-  }, [game.resolutionReadyAt])
+  }, [game.resolutionReadyAt, game.phase])
 
-  return <div className="overlay" role="dialog" aria-modal="true"><section className="resolution-modal"><div className="resolution-kicker"><span className="pulse"></span>{game.phase === 'finished' ? 'GAME COMPLETE' : `ROUND ${game.round} RESOLVED`}</div><h2>{game.phase === 'finished' ? 'Final results' : 'The market has spoken.'}</h2><p>{game.phase === 'finished' ? `Winner: ${players.find((entry) => entry.id === game.winnerId)?.name || '—'}.` : `${game.resolution?.revealedCardCount ?? game.handsRevealed?.flat().length ?? 0} player cards were considered; ${game.resolution?.removedCardIds?.length || 0} removed by company privileges. The remaining ${game.resolutionDeckCount} deck cards did not affect prices.`}</p>{game.handsRevealed && <div className="revealed-hands">{game.handsRevealed.map((hand, index) => <div className="revealed-hand" key={players[index].id}><span>{players[index].name} · {hand.length} cards</span><div>{hand.map((card) => <MovementCard key={card.id} card={card} selected={!game.resolution?.removedCardIds?.includes(card.id)} />)}</div></div>)}</div>}<div className="movement-list">{changes.map((change) => <div className="movement" key={change.stockId}><strong>{change.name}</strong><span>{rupees(change.opening)}</span><b className={change.movement >= 0 ? 'positive' : 'negative'}>{change.movement >= 0 ? '+' : ''}{rupees(change.movement)}</b><span>→</span><strong>{rupees(change.closing)}</strong></div>)}</div>{game.phase === 'finished' ? <div className="winner-banner">Final winner: <strong>{players.find((entry) => entry.id === game.winnerId)?.name}</strong></div> : <><p className="wait-for-host">Next round starts automatically in {secondsLeft} seconds.</p><button className="next-round" onClick={() => request('continueRound')}>Skip wait · continue now <span aria-hidden="true">→</span></button></>}</section></div>
+  if (game.phase === 'finished') {
+    return <div className="overlay final-results-overlay" role="dialog" aria-modal="true" aria-labelledby="final-results-title">
+      <section className="resolution-modal final-results-modal">
+        <div className="winner-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
+        <div className="resolution-kicker"><span className="pulse"></span> GAME COMPLETE</div>
+        <div className="final-winner-hero">
+          <div className="winner-medal" aria-hidden="true">♛</div>
+          <span>CHAMPION</span>
+          <h1>{winner?.name || 'Winner'}</h1>
+          <p>The market has closed. Here are the final standings.</p>
+        </div>
+        <div className="final-standings-heading"><h2 id="final-results-title">Final standings</h2><span>NET WORTH</span></div>
+        <div className="final-standing-list">{standings.map((entry, index) => <div className={`final-standing-row ${entry.id === game.winnerId ? 'final-standing-winner' : ''}`} key={entry.id} style={{ '--rank-index': index }}>
+          <span className="final-standing-rank">{String(index + 1).padStart(2, '0')}</span><Avatar player={entry} />
+          <div className="final-standing-player"><strong>{entry.name}{entry.id === game.winnerId && <small>WINNER</small>}</strong><span>{money(entry.cash)} cash · {money(entry.holdingsValue)} invested</span></div>
+          <strong className="final-standing-net-worth">{money(entry.netWorth)}</strong>
+        </div>)}</div>
+        <button className="final-home-button" type="button" onClick={leaveRoom}>Exit to home <span aria-hidden="true">→</span></button>
+      </section>
+    </div>
+  }
+
+  return <div className="overlay" role="dialog" aria-modal="true"><section className="resolution-modal"><div className="resolution-kicker"><span className="pulse"></span>ROUND {game.round} RESOLVED</div><h2>The market has spoken.</h2><p>{`${game.resolution?.revealedCardCount ?? game.handsRevealed?.flat().length ?? 0} player cards were considered; ${game.resolution?.removedCardIds?.length || 0} removed by company privileges. The remaining ${game.resolutionDeckCount} deck cards did not affect prices.`}</p>{game.handsRevealed && <div className="revealed-hands">{game.handsRevealed.map((hand, index) => <div className="revealed-hand" key={players[index].id}><span>{players[index].name} · {hand.length} cards</span><div>{hand.map((card) => <MovementCard key={card.id} card={card} selected={!game.resolution?.removedCardIds?.includes(card.id)} />)}</div></div>)}</div>}<div className="movement-list">{changes.map((change) => <div className="movement" key={change.stockId}><strong>{change.name}</strong><span>{rupees(change.opening)}</span><b className={change.movement >= 0 ? 'positive' : 'negative'}>{change.movement >= 0 ? '+' : ''}{rupees(change.movement)}</b><span>→</span><strong>{rupees(change.closing)}</strong></div>)}</div><p className="wait-for-host">Next round starts automatically in {secondsLeft} seconds.</p><button className="next-round" onClick={() => request('continueRound')}>Skip wait · continue now <span aria-hidden="true">→</span></button></section></div>
 }
-
 function GameScreen({ multiplayer }) {
   const { room, session, request, leaveRoom, errorMessage } = multiplayer
   const game = room.game
@@ -165,7 +187,7 @@ function GameScreen({ multiplayer }) {
     </div>
     {game.resolutionChoices && <GovernanceChoice key={`${game.phase}-${game.currentPlayerId}-${game.round}`} game={game} request={request} />}
     {governanceWait && <div className="overlay" role="status"><section className="resolution-modal"><div className="resolution-kicker"><span className="pulse"></span> GOVERNANCE PRIVILEGE</div><h2>{game.phase === 'directorChoice' ? 'Director choice in progress' : 'Chairman choice in progress'}</h2><p>Another player is completing a private company privilege. Cards will be revealed when the existing game rules allow it.</p></section></div>}
-    {resolutionVisible && <RoundModal game={game} request={request} />}
+    {resolutionVisible && <RoundModal game={game} request={request} standings={standings} leaveRoom={leaveRoom} />}
   </main>
 }
 

@@ -512,3 +512,35 @@
 @media (min-width: 801px) {
   .game-shell:not(.right-rail-collapsed) .market-column > .market-grid-collapsed { display: none; }
 }
+
+/* Final standings celebration. */
+.final-results-overlay { z-index: 8; background: rgba(2, 10, 15, .86); }
+.final-results-modal { width: min(660px, 100%); padding: 30px; overflow: hidden; }
+.final-winner-hero { position: relative; z-index: 1; margin: 20px 0 24px; padding: 14px 12px 21px; text-align: center; }
+.winner-medal { width: 62px; height: 62px; display: grid; place-items: center; margin: 0 auto 10px; border: 1px solid rgba(241,204,105,.55); border-radius: 50%; background: radial-gradient(circle, rgba(241,204,105,.22), rgba(241,204,105,.04)); color: #f1cc69; font: 34px 'Space Grotesk'; animation: winner-float 2.6s ease-in-out infinite; }
+.final-winner-hero > span { color: #f1cc69; font: 9px 'DM Mono'; letter-spacing: 2px; }
+.final-winner-hero h1 { margin: 7px 0; color: var(--ink); font: 700 30px 'Space Grotesk'; }
+.final-winner-hero p { margin: 0; color: var(--muted); font-size: 12px; }
+.final-standings-heading { display: flex; align-items: end; justify-content: space-between; padding: 0 12px 8px; border-bottom: 1px solid var(--line); }
+.final-standings-heading h2 { margin: 0; font: 600 17px 'Space Grotesk'; }
+.final-standings-heading > span { color: var(--faint); font: 8px 'DM Mono'; letter-spacing: 1px; }
+.final-standing-list { position: relative; z-index: 1; }
+.final-standing-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 12px; border-bottom: 1px solid rgba(149,172,190,.1); animation: final-row-enter .42s both; animation-delay: calc(var(--rank-index) * 75ms); }
+.final-standing-row.final-standing-winner { background: linear-gradient(90deg, rgba(241,204,105,.12), rgba(241,204,105,.015)); }
+.final-standing-rank { width: 24px; color: var(--faint); font: 11px 'DM Mono'; }
+.final-standing-player { flex: 1; min-width: 0; }
+.final-standing-player > strong { display: flex; align-items: center; gap: 8px; font: 600 12px 'Space Grotesk'; }
+.final-standing-player > strong small { padding: 3px 5px; border-radius: 3px; background: rgba(241,204,105,.14); color: #f1cc69; font: 8px 'DM Mono'; letter-spacing: .5px; }
+.final-standing-player > span { display: block; margin-top: 4px; color: var(--faint); font: 9px 'DM Mono'; }
+.final-standing-net-worth { color: var(--ink); white-space: nowrap; font: 600 12px 'DM Mono'; }
+.final-standing-winner .final-standing-rank, .final-standing-winner .final-standing-net-worth { color: #f1cc69; }
+.final-home-button { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 44px; margin-top: 20px; border: 1px solid rgba(96,212,173,.45); border-radius: 5px; background: var(--green); color: #07131d; font: 700 12px 'DM Sans'; }
+.final-home-button:hover { background: #7ee2c1; }
+.winner-confetti { position: absolute; inset: 0 0 auto; height: 190px; overflow: hidden; pointer-events: none; }
+.winner-confetti i { position: absolute; top: -12px; left: calc((var(--confetti-index, 0) * 17 + 5) * 1%); width: 5px; height: 10px; border-radius: 1px; background: var(--green); opacity: 0; animation: confetti-fall 2.8s ease-in infinite; }
+.winner-confetti i:nth-child(3n) { background: #f1cc69; }.winner-confetti i:nth-child(3n + 1) { background: #7ca8f4; }.winner-confetti i:nth-child(1) { left: 5%; animation-delay: .1s; }.winner-confetti i:nth-child(2) { left: 15%; animation-delay: .8s; }.winner-confetti i:nth-child(3) { left: 25%; animation-delay: .4s; }.winner-confetti i:nth-child(4) { left: 35%; animation-delay: 1.2s; }.winner-confetti i:nth-child(5) { left: 45%; animation-delay: .6s; }.winner-confetti i:nth-child(6) { left: 55%; animation-delay: 1.5s; }.winner-confetti i:nth-child(7) { left: 65%; animation-delay: .2s; }.winner-confetti i:nth-child(8) { left: 75%; animation-delay: 1s; }.winner-confetti i:nth-child(9) { left: 85%; animation-delay: .5s; }.winner-confetti i:nth-child(10) { left: 95%; animation-delay: 1.3s; }.winner-confetti i:nth-child(n + 11) { display: none; }
+@keyframes winner-float { 0%, 100% { transform: translateY(0) rotate(-3deg); box-shadow: 0 0 0 rgba(241,204,105,0); } 50% { transform: translateY(-5px) rotate(3deg); box-shadow: 0 0 28px rgba(241,204,105,.2); } }
+@keyframes final-row-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes confetti-fall { 0% { opacity: 0; transform: translateY(0) rotate(0); } 12% { opacity: .8; } 100% { opacity: 0; transform: translateY(190px) rotate(280deg); } }
+@media (max-width: 600px) { .final-results-modal { padding: 22px 14px; }.final-winner-hero h1 { font-size: 25px; }.final-standing-row { gap: 7px; padding-inline: 5px; }.final-standing-player > span { font-size: 8px; }.final-standing-net-worth { font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { .winner-medal, .final-standing-row, .winner-confetti i { animation: none !important; } }

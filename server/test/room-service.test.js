@@ -289,3 +289,53 @@ test('director queue advances to the next entitled player and finishes resolutio
   assert.deepEqual(room.game.resolution.removedCardIds, ['ada-tata-1'])
   service.close()
 })
+
+test('a newly promoted chairman receives card removal after director choices and the round resolves', async () => {
+  const { service, socket } = setup()
+  const host = socket('chairman-host')
+  const guest = socket('director-guest')
+  const created = await host.request('createRoom', { displayName: 'Ada' })
+  const joined = await guest.request('joinRoom', { displayName: 'Lin', roomCode: created.room.code })
+  await host.request('startGame')
+
+  const room = service.getRoom(created.room.code)
+  const game = room.game
+  const tata = game.companies.find((company) => company.id === 'tata')
+  const ongc = game.companies.find((company) => company.id === 'ongc')
+  tata.price = 5
+  tata.opening = 5
+  ongc.price = 5
+  ongc.opening = 5
+  game.hands[0] = [
+    ...game.hands[0].filter((card) => card.stockId !== 'tata').slice(0, 8),
+    { id: 'tata-chairman-host', stockId: 'tata', company: 'Tata', movement: 15 },
+    { id: 'tata-chairman-guest', stockId: 'tata', company: 'Tata', movement: -10 },
+  ]
+  game.hands[1] = [
+    ...game.hands[1].filter((card) => card.stockId !== 'ongc' && card.stockId !== 'tata').slice(0, 7),
+    { id: 'ongc-director-guest', stockId: 'ongc', company: 'ONGC', movement: 10 },
+    { id: 'tata-chairman-guest-2', stockId: 'tata', company: 'Tata', movement: -5 },
+    { id: 'ongc-director-guest-2', stockId: 'ongc', company: 'ONGC', movement: -5 },
+  ]
+
+  assert.equal((await host.request('trade', { side: 'buy', stockId: 'tata', quantity: 100000 })).ok, true)
+  assert.equal(game.governance.tata.chairmanId, created.playerId)
+  assert.equal((await guest.request('trade', { side: 'buy', stockId: 'ongc', quantity: 50000 })).ok, true)
+  assert.equal(game.governance.ongc.directorId, joined.playerId)
+  for (const client of [host, guest, host, guest]) assert.equal((await client.request('passTurn')).ok, true)
+
+  assert.equal(game.phase, 'directorChoice')
+  const directorChoice = await guest.request('chooseDirectorRemovals', { selections: { ongc: 'ongc-director-guest' } })
+  assert.equal(directorChoice.ok, true)
+  const chairmanPrompt = host.emitted.filter((event) => event.name === 'roundUpdated').at(-1).payload.game
+  assert.equal(chairmanPrompt.phase, 'chairmanChoice')
+  assert.equal(chairmanPrompt.resolutionChoiceRole, 'Chairman')
+  assert.ok(chairmanPrompt.resolutionChoices.some((option) => option.stockId === 'tata'))
+  const chairmanChoice = await host.request('chooseChairmanRemovals', { selections: { tata: 'tata-chairman-guest' } })
+  assert.equal(chairmanChoice.ok, true)
+  assert.equal(room.status, 'resolution')
+  assert.equal(game.phase, 'resolution')
+  assert.deepEqual(new Set(game.resolution.removedCardIds), new Set(['ongc-director-guest', 'tata-chairman-guest']))
+  assert.equal(game.currentPlayerId, null)
+  service.close()
+})
